@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bonus Intelligence Dashboard</title>
+
+<style>
+body{
+margin:0;
+font-family:Arial, sans-serif;
+background:#0e1424;
+color:#fff;
+}
+
+.header{
+text-align:center;
+padding:15px;
+background:#111a33;
+font-weight:bold;
+color:#00ffd0;
+font-size:20px;
+}
+
+.section{
+padding:15px;
+margin:10px;
+background:#162042;
+border-radius:12px;
+}
+
+input, select{
+width:100%;
+padding:10px;
+margin:5px 0;
+border-radius:8px;
+border:none;
+}
+
+button{
+width:100%;
+padding:12px;
+background:#00ffd0;
+border:none;
+border-radius:8px;
+font-weight:bold;
+margin-top:8px;
+cursor:pointer;
+}
+
+.statBox{
+display:flex;
+justify-content:space-between;
+margin-top:10px;
+}
+
+.stat{
+background:#1d2b5f;
+padding:10px;
+border-radius:8px;
+flex:1;
+margin:4px;
+text-align:center;
+font-size:14px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">Bonus Intelligence Dashboard</div>
+
+<div class="section">
+<h3>Add Drop</h3>
+<input type="number" id="bonus" placeholder="Bonus Amount">
+<input type="number" id="wager" placeholder="Wager Requirement">
+<select id="claimed">
+<option value="yes">Claimed</option>
+<option value="no">Missed</option>
+</select>
+<button onclick="addDrop()">Save Drop</button>
+</div>
+
+<div class="section">
+<h3>VIP Settings</h3>
+<select id="vip">
+<option value="0.05">Bronze (5%)</option>
+<option value="0.07">Silver (7%)</option>
+<option value="0.10">Gold (10%)</option>
+<option value="0.15">Platinum (15%)</option>
+<option value="0.20">Diamond (20%)</option>
+</select>
+<input type="number" id="rtp" placeholder="Average RTP (ex 96)">
+<input type="number" id="monthlyWager" placeholder="Monthly Wager">
+<button onclick="calculateVIP()">Calculate VIP Value</button>
+<p id="vipResult"></p>
+</div>
+
+<div class="section">
+<h3>Analytics</h3>
+<div class="statBox">
+<div class="stat">
+Total Drops<br><span id="totalDrops">0</span>
+</div>
+<div class="stat">
+Success %<br><span id="successRate">0%</span>
+</div>
+</div>
+
+<div class="statBox">
+<div class="stat">
+Total EV<br><span id="totalEV">$0</span>
+</div>
+<div class="stat">
+Avg EV/Drop<br><span id="avgEV">$0</span>
+</div>
+</div>
+
+<div class="statBox">
+<div class="stat">
+Monthly Projection<br><span id="projection">$0</span>
+</div>
+</div>
+
+</div>
+
+<script>
+
+let drops = JSON.parse(localStorage.getItem("drops")) || [];
+
+function addDrop(){
+let bonus = parseFloat(document.getElementById("bonus").value);
+let wager = parseFloat(document.getElementById("wager").value);
+let claimed = document.getElementById("claimed").value;
+let rtp = (document.getElementById("rtp").value || 96) / 100;
+
+let ev = claimed === "yes" ? (bonus - (wager * (1 - rtp))) : 0;
+
+drops.push({bonus,wager,claimed,ev});
+localStorage.setItem("drops", JSON.stringify(drops));
+updateStats();
+}
+
+function updateStats(){
+let total = drops.length;
+let claimed = drops.filter(d=>d.claimed==="yes").length;
+let success = total ? ((claimed/total)*100).toFixed(1) : 0;
+let totalEV = drops.reduce((sum,d)=>sum+d.ev,0);
+let avgEV = total ? (totalEV/total).toFixed(2) : 0;
+
+document.getElementById("totalDrops").innerText = total;
+document.getElementById("successRate").innerText = success+"%";
+document.getElementById("totalEV").innerText = "$"+totalEV.toFixed(2);
+document.getElementById("avgEV").innerText = "$"+avgEV;
+}
+
+function calculateVIP(){
+let vipPercent = parseFloat(document.getElementById("vip").value);
+let monthly = parseFloat(document.getElementById("monthlyWager").value);
+let rtp = document.getElementById("rtp").value/100;
+
+let reloadValue = monthly * vipPercent;
+let expectedLoss = monthly * (1-rtp);
+let net = reloadValue - expectedLoss;
+
+document.getElementById("vipResult").innerText =
+"Reload Value: $" + reloadValue.toFixed(2) +
+" | Expected Loss: $" + expectedLoss.toFixed(2) +
+" | Net Position: $" + net.toFixed(2);
+
+document.getElementById("projection").innerText = "$"+net.toFixed(2);
+}
+
+updateStats();
+
+</script>
+
+</body>
+</html>
